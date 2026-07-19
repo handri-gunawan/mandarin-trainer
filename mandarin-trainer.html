@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mǎshàng – Dein täglicher Mandarin-Trainer</title>
+<style>
+  :root{
+    --paper:#FAF8F3;
+    --card:#FFFFFF;
+    --ink:#1D2733;
+    --ink-soft:#5A6673;
+    --cobalt:#1E4E9C;
+    --cobalt-deep:#153A77;
+    --cobalt-soft:#E7EDF8;
+    --cobalt-line:#C6D4EC;
+    --seal:#BE3A2B;
+    --seal-soft:#F7E6E2;
+    --jade:#3E7D5F;
+    --jade-soft:#E3F0E9;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(29,39,51,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, #EFF3FA 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  /* Chinesische Zeichen: iOS/macOS = PingFang, Android = Noto, Windows = YaHei */
+  .hanzi{font-family:"PingFang SC","Hiragino Sans GB","Heiti SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+
+  button{font:inherit;touch-action:manipulation}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 90px}
+
+  /* ---------- Header ---------- */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .seal{
+    width:52px;height:52px;flex:none;
+    background:var(--seal);color:#fff;
+    display:grid;place-items:center;
+    font-weight:900;font-size:30px;
+    border-radius:8px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 3px 8px rgba(190,58,43,.3);
+    transform:rotate(-2deg);
+  }
+  .title h1{font-size:21px;line-height:1.15;letter-spacing:.2px}
+  .title h1 .py{color:var(--cobalt);font-weight:700}
+  .title p{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .streak{
+    margin-left:auto;text-align:center;
+    background:var(--card);border:1px solid var(--cobalt-line);
+    border-radius:var(--radius);padding:8px 14px;box-shadow:var(--shadow);
+  }
+  .streak b{font-size:20px;color:var(--seal);display:block;line-height:1}
+  .streak span{font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.08em}
+
+  /* ---------- Tabs ---------- */
+  nav{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+    background:var(--cobalt-soft);border:1px solid var(--cobalt-line);
+    padding:5px;border-radius:16px;margin-bottom:18px;
+  }
+  nav button{
+    border:0;background:transparent;color:var(--cobalt-deep);
+    font-size:13.5px;font-weight:600;
+    padding:9px 4px;border-radius:11px;cursor:pointer;transition:background .15s;
+  }
+  nav button.active{background:var(--cobalt);color:#fff;box-shadow:0 2px 6px rgba(30,78,156,.3)}
+  nav button:focus-visible,button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+
+  .card{
+    background:var(--card);border:1px solid var(--cobalt-line);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px;margin-bottom:16px;
+  }
+  h2{font-size:16px;margin-bottom:4px}
+  .sub{font-size:13px;color:var(--ink-soft);margin-bottom:16px}
+
+  .btn{
+    border:0;border-radius:11px;cursor:pointer;font-weight:600;
+    padding:11px 18px;transition:transform .08s, box-shadow .15s;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-blue{background:var(--cobalt);color:#fff;box-shadow:0 2px 6px rgba(30,78,156,.28)}
+  .btn-ghost{background:var(--cobalt-soft);color:var(--cobalt-deep)}
+  .btn-red{background:var(--seal);color:#fff}
+  .btn-jade{background:var(--jade);color:#fff}
+
+  /* ---------- Tontrainer ---------- */
+  .tone-stage{
+    background:linear-gradient(180deg,#FDFDFB, #F3F6FB);
+    border:1px solid var(--cobalt-line);border-radius:var(--radius);
+    padding:18px;text-align:center;margin-bottom:16px;
+  }
+  .tone-stage .big-hanzi{font-size:76px;font-weight:700;line-height:1.1;min-height:88px}
+  .tone-stage .pinyin{font-size:22px;color:var(--cobalt);font-weight:700;min-height:30px}
+  .tone-stage .meaning{font-size:14px;color:var(--ink-soft);min-height:20px}
+  .contour{width:min(340px,90%);height:110px;margin:4px auto;display:block}
+  .contour path.track{stroke:var(--cobalt-line);stroke-width:2;fill:none;stroke-dasharray:3 5}
+  .contour path.stroke{
+    stroke:var(--seal);stroke-width:7;fill:none;stroke-linecap:round;
+  }
+  .contour path.stroke.animate{
+    stroke-dasharray:300;stroke-dashoffset:300;
+    animation:draw .8s ease-out forwards;
+  }
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @media (prefers-reduced-motion: reduce){
+    .contour path.stroke.animate{animation:none;stroke-dashoffset:0}
+  }
+  .tone-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .tone-btn{
+    background:var(--card);border:1.5px solid var(--cobalt-line);border-radius:12px;
+    padding:10px 4px 6px;cursor:pointer;transition:border-color .15s, background .15s;
+  }
+  .tone-btn svg{width:100%;height:34px;pointer-events:none}
+  .tone-btn svg path{stroke:var(--cobalt);stroke-width:4;fill:none;stroke-linecap:round}
+  .tone-btn small{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px;pointer-events:none}
+  .tone-btn.correct{background:var(--jade-soft);border-color:var(--jade)}
+  .tone-btn.correct svg path{stroke:var(--jade)}
+  .tone-btn.wrong{background:var(--seal-soft);border-color:var(--seal)}
+  .tone-btn.wrong svg path{stroke:var(--seal)}
+  .tone-btn:disabled{cursor:default;opacity:.85}
+  .feedback{min-height:24px;font-size:14.5px;font-weight:600;margin-top:12px}
+  .feedback.ok{color:var(--jade)} .feedback.no{color:var(--seal)}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .score-line{font-size:12.5px;color:var(--ink-soft);margin-top:10px}
+
+  .tone-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .lg{
+    background:var(--cobalt-soft);border:0;border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;
+  }
+  .lg:active{transform:scale(.97)}
+
+  /* ---------- Vokabeln ---------- */
+  .cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .cat{
+    border:1px solid var(--cobalt-line);background:var(--card);color:var(--ink-soft);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .cat.active{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+  .flash{
+    border:1px solid var(--cobalt-line);border-radius:var(--radius);
+    background:linear-gradient(180deg,#FFFFFF,#F7F9FD);
+    text-align:center;padding:26px 16px 20px;cursor:pointer;user-select:none;-webkit-user-select:none;
+  }
+  .flash .fh{font-size:64px;font-weight:700;line-height:1.15}
+  .flash .fp{font-size:20px;color:var(--cobalt);font-weight:700;min-height:28px;margin-top:6px}
+  .flash .fd{font-size:15px;color:var(--ink);min-height:22px}
+  .flash .hint{font-size:11.5px;color:var(--ink-soft);margin-top:10px}
+  .flash .known-tag{
+    display:inline-block;margin-top:8px;font-size:11px;font-weight:700;
+    color:var(--jade);background:var(--jade-soft);border-radius:999px;padding:3px 10px;
+  }
+  .flash-nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .counter{font-size:12.5px;color:var(--ink-soft);text-align:center;margin-top:10px}
+
+  /* ---------- Zeichenquiz ---------- */
+  .cq-hanzi{font-size:88px;font-weight:700;text-align:center;line-height:1.15;margin:6px 0 2px}
+  .cq-pinyin{text-align:center;color:var(--cobalt);font-weight:700;font-size:19px;min-height:26px;margin-bottom:12px}
+  .cq-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cq-opt{
+    border:1.5px solid var(--cobalt-line);background:var(--card);border-radius:11px;
+    padding:12px 8px;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .cq-opt.correct{background:var(--jade-soft);border-color:var(--jade);color:var(--jade)}
+  .cq-opt.wrong{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
+  .cq-opt:disabled{cursor:default}
+
+  /* ---------- Fortschritt ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:var(--cobalt-soft);border-radius:12px;padding:14px;text-align:center}
+  .stat b{font-size:26px;color:var(--cobalt-deep);display:block}
+  .stat span{font-size:12px;color:var(--ink-soft)}
+  .bar{height:10px;background:var(--cobalt-soft);border-radius:999px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--cobalt);border-radius:999px;transition:width .4s}
+  .note{font-size:12.5px;color:var(--ink-soft);margin-top:14px;line-height:1.5}
+
+  .audio-warn{
+    display:none;background:var(--seal-soft);border:1px solid #E5B8AF;color:#7C2C21;
+    font-size:12.5px;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.45;
+  }
+  .hidden{display:none !important}
+  @media (max-width:520px){
+    .tone-stage .big-hanzi{font-size:60px}
+    .flash .fh{font-size:52px}
+    .cq-hanzi{font-size:70px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="seal hanzi" aria-hidden="true">学</div>
+    <div class="title">
+      <h1>Mǎshàng <span class="py hanzi">马上</span></h1>
+      <p>„Sofort" – dein täglicher Mandarin-Trainer</p>
+    </div>
+    <div class="streak" title="Tage in Folge geübt">
+      <b id="streakNum">1</b><span>Tage-Serie</span>
+    </div>
+  </header>
+
+  <div class="audio-warn" id="audioWarn">
+    Auf diesem Gerät wurde keine chinesische Sprecherstimme gefunden. Kein Problem:
+    Der Knopf „〰 Tonverlauf" summt dir den Ton vor, damit du trotzdem üben kannst.
+    Für echte Aussprache kannst du unter iOS eine chinesische Stimme installieren:
+    Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Chinesisch.
+  </div>
+
+  <nav aria-label="Bereiche">
+    <button class="active" data-tab="tone">Töne</button>
+    <button data-tab="vocab">Vokabeln</button>
+    <button data-tab="chars">Zeichen</button>
+    <button data-tab="progress">Fortschritt</button>
+  </nav>
+
+  <!-- ================= TÖNE ================= -->
+  <section id="tab-tone">
+    <div class="card">
+      <h2>Tonquiz – Hören &amp; erkennen</h2>
+      <p class="sub">Hör dir die Silbe an und wähle den Ton. Genau dieselbe Silbe bedeutet je nach Ton etwas völlig anderes.</p>
+
+      <div class="tone-stage">
+        <div class="big-hanzi hanzi" id="toneHanzi">?</div>
+        <svg class="contour" viewBox="0 0 300 100" aria-hidden="true">
+          <path class="track" d="M20,20 L280,20 M20,50 L280,50 M20,80 L280,80"/>
+          <path class="stroke" id="contourPath" d=""/>
+        </svg>
+        <div class="pinyin" id="tonePinyin">&nbsp;</div>
+        <div class="meaning" id="toneMeaning">&nbsp;</div>
+        <div class="row">
+          <button class="btn btn-blue" id="btnPlay">▶ Anhören</button>
+          <button class="btn btn-ghost" id="btnSlow">🐢 Langsam</button>
+          <button class="btn btn-ghost" id="btnHum">〰 Tonverlauf</button>
+        </div>
+        <div class="tone-btns" id="toneBtns"></div>
+        <div class="feedback" id="toneFeedback">&nbsp;</div>
+        <div class="row">
+          <button class="btn btn-ghost hidden" id="toneNext">Nächste Silbe →</button>
+        </div>
+        <div class="score-line" id="toneScore"></div>
+      </div>
+
+      <h2>Die vier Töne im Vergleich</h2>
+      <p class="sub">Klassisches Beispiel „ma": Tippe auf ein Zeichen, um es zu hören.</p>
+      <div class="tone-legend" id="toneLegend"></div>
+      <div class="row">
+        <button class="btn btn-ghost" id="btnAllFour">▶ Alle vier nacheinander</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VOKABELN ================= -->
+  <section id="tab-vocab" class="hidden">
+    <div class="card">
+      <h2>Vokabelkarten</h2>
+      <p class="sub">Tippe auf die Karte, um Pinyin und Übersetzung aufzudecken. Markiere, was du schon sicher kannst.</p>
+      <div class="cats" id="catBar"></div>
+      <div class="flash" id="flashCard">
+        <div class="fh hanzi" id="fHanzi"></div>
+        <div class="fp" id="fPinyin"></div>
+        <div class="fd" id="fDe"></div>
+        <div class="hint" id="fHint">Tippen zum Aufdecken</div>
+        <div id="fKnown"></div>
+      </div>
+      <div class="flash-nav">
+        <button class="btn btn-ghost" id="btnPrev">← Zurück</button>
+        <button class="btn btn-blue" id="btnCardAudio">🔊 Anhören</button>
+        <button class="btn btn-jade" id="btnKnown">✓ Kann ich</button>
+        <button class="btn btn-ghost" id="btnNext">Weiter →</button>
+      </div>
+      <div class="counter" id="cardCounter"></div>
+    </div>
+  </section>
+
+  <!-- ================= ZEICHEN ================= -->
+  <section id="tab-chars" class="hidden">
+    <div class="card">
+      <h2>Zeichen erkennen</h2>
+      <p class="sub">Die häufigsten Schriftzeichen für den Alltag: Was bedeutet dieses Zeichen?</p>
+      <div class="cq-hanzi hanzi" id="cqHanzi"></div>
+      <div class="cq-pinyin" id="cqPinyin">&nbsp;</div>
+      <div class="cq-opts" id="cqOpts"></div>
+      <div class="feedback" id="cqFeedback">&nbsp;</div>
+      <div class="row">
+        <button class="btn btn-blue" id="btnCharAudio">🔊 Anhören</button>
+        <button class="btn btn-ghost hidden" id="cqNext">Nächstes Zeichen →</button>
+      </div>
+      <div class="score-line" id="cqScore"></div>
+    </div>
+  </section>
+
+  <!-- ================= FORTSCHRITT ================= -->
+  <section id="tab-progress" class="hidden">
+    <div class="card">
+      <h2>Dein Fortschritt</h2>
+      <p class="sub">Kleine Schritte, jeden Tag – so bleiben die Töne hängen.</p>
+      <div class="stats">
+        <div class="stat"><b id="stStreak">1</b><span>Tage in Folge</span></div>
+        <div class="stat"><b id="stTone">0 %</b><span>Ton-Trefferquote (gesamt)</span></div>
+        <div class="stat"><b id="stWords">0</b><span>Vokabeln „kann ich"</span></div>
+        <div class="stat"><b id="stChars">0 %</b><span>Zeichen-Trefferquote</span></div>
+      </div>
+      <div style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft)">
+          <span>Vokabelfortschritt</span><span id="stWordsDetail"></span>
+        </div>
+        <div class="bar"><i id="wordBar" style="width:0%"></i></div>
+      </div>
+      <p class="note">
+        Tages-Empfehlung: 10 Minuten Tonquiz, 10 neue Vokabelkarten, 5 Zeichen.
+        Die Serie zählt weiter, wenn du an aufeinanderfolgenden Tagen übst.
+      </p>
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn btn-ghost" id="btnReset">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============================================================
+   DATEN
+============================================================ */
+var TONE_SYLLABLES = [
+ {syl:"ma",  t:[{h:"妈",p:"mā",d:"Mama"},{h:"麻",p:"má",d:"Hanf / taub"},{h:"马",p:"mǎ",d:"Pferd"},{h:"骂",p:"mà",d:"schimpfen"}]},
+ {syl:"ba",  t:[{h:"八",p:"bā",d:"acht"},{h:"拔",p:"bá",d:"herausziehen"},{h:"把",p:"bǎ",d:"Griff / (Partikel)"},{h:"爸",p:"bà",d:"Papa"}]},
+ {syl:"shi", t:[{h:"诗",p:"shī",d:"Gedicht"},{h:"十",p:"shí",d:"zehn"},{h:"使",p:"shǐ",d:"veranlassen"},{h:"是",p:"shì",d:"sein (ist)"}]},
+ {syl:"tang",t:[{h:"汤",p:"tāng",d:"Suppe"},{h:"糖",p:"táng",d:"Zucker"},{h:"躺",p:"tǎng",d:"liegen"},{h:"烫",p:"tàng",d:"brühend heiß"}]},
+ {syl:"yao", t:[{h:"腰",p:"yāo",d:"Taille"},{h:"摇",p:"yáo",d:"schütteln"},{h:"咬",p:"yǎo",d:"beißen"},{h:"药",p:"yào",d:"Medizin"}]},
+ {syl:"wen", t:[{h:"温",p:"wēn",d:"warm"},{h:"文",p:"wén",d:"Schrift / Kultur"},{h:"稳",p:"wěn",d:"stabil"},{h:"问",p:"wèn",d:"fragen"}]},
+ {syl:"qi",  t:[{h:"七",p:"qī",d:"sieben"},{h:"骑",p:"qí",d:"reiten / Rad fahren"},{h:"起",p:"qǐ",d:"aufstehen"},{h:"气",p:"qì",d:"Luft / Ärger"}]},
+ {syl:"xi",  t:[{h:"西",p:"xī",d:"Westen"},{h:"习",p:"xí",d:"üben"},{h:"洗",p:"xǐ",d:"waschen"},{h:"戏",p:"xì",d:"Theaterstück"}]},
+ {syl:"wu",  t:[{h:"屋",p:"wū",d:"Haus / Zimmer"},{h:"无",p:"wú",d:"ohne / kein"},{h:"五",p:"wǔ",d:"fünf"},{h:"物",p:"wù",d:"Ding / Sache"}]},
+ {syl:"ying",t:[{h:"英",p:"yīng",d:"heldenhaft / England"},{h:"赢",p:"yíng",d:"gewinnen"},{h:"影",p:"yǐng",d:"Schatten / Film"},{h:"硬",p:"yìng",d:"hart"}]}
+];
+
+var TONE_INFO = [
+ {name:"1. Ton", desc:"hoch & eben", path:"M20,22 L280,22", mini:"M6,8 L94,8"},
+ {name:"2. Ton", desc:"steigend", path:"M20,72 Q150,60 280,22", mini:"M6,26 Q50,20 94,6"},
+ {name:"3. Ton", desc:"fallend-steigend", path:"M20,45 Q100,92 170,82 Q230,72 280,32", mini:"M6,14 Q35,32 55,29 Q75,26 94,10"},
+ {name:"4. Ton", desc:"scharf fallend", path:"M20,20 L280,82", mini:"M6,6 L94,28"}
+];
+
+var VOCAB = [
+ {c:"Begrüßung",h:"你好",p:"nǐ hǎo",d:"Hallo"},
+ {c:"Begrüßung",h:"你好吗？",p:"nǐ hǎo ma?",d:"Wie geht es dir?"},
+ {c:"Begrüßung",h:"我很好",p:"wǒ hěn hǎo",d:"Mir geht es gut"},
+ {c:"Begrüßung",h:"谢谢",p:"xièxie",d:"Danke"},
+ {c:"Begrüßung",h:"不客气",p:"bú kèqi",d:"Gern geschehen"},
+ {c:"Begrüßung",h:"对不起",p:"duìbuqǐ",d:"Entschuldigung"},
+ {c:"Begrüßung",h:"没关系",p:"méi guānxi",d:"Macht nichts"},
+ {c:"Begrüßung",h:"请",p:"qǐng",d:"bitte"},
+ {c:"Begrüßung",h:"再见",p:"zàijiàn",d:"Auf Wiedersehen"},
+ {c:"Begrüßung",h:"早上好",p:"zǎoshang hǎo",d:"Guten Morgen"},
+ {c:"Begrüßung",h:"晚安",p:"wǎn'ān",d:"Gute Nacht"},
+ {c:"Begrüßung",h:"欢迎",p:"huānyíng",d:"Willkommen"},
+ {c:"Zahlen",h:"一",p:"yī",d:"eins"},
+ {c:"Zahlen",h:"二",p:"èr",d:"zwei"},
+ {c:"Zahlen",h:"三",p:"sān",d:"drei"},
+ {c:"Zahlen",h:"四",p:"sì",d:"vier"},
+ {c:"Zahlen",h:"五",p:"wǔ",d:"fünf"},
+ {c:"Zahlen",h:"六",p:"liù",d:"sechs"},
+ {c:"Zahlen",h:"七",p:"qī",d:"sieben"},
+ {c:"Zahlen",h:"八",p:"bā",d:"acht"},
+ {c:"Zahlen",h:"九",p:"jiǔ",d:"neun"},
+ {c:"Zahlen",h:"十",p:"shí",d:"zehn"},
+ {c:"Zahlen",h:"百",p:"bǎi",d:"hundert"},
+ {c:"Zahlen",h:"千",p:"qiān",d:"tausend"},
+ {c:"Zahlen",h:"零",p:"líng",d:"null"},
+ {c:"Zahlen",h:"两个",p:"liǎng ge",d:"zwei (Stück)"},
+ {c:"Ich & Du",h:"我",p:"wǒ",d:"ich"},
+ {c:"Ich & Du",h:"你",p:"nǐ",d:"du"},
+ {c:"Ich & Du",h:"他",p:"tā",d:"er"},
+ {c:"Ich & Du",h:"她",p:"tā",d:"sie"},
+ {c:"Ich & Du",h:"我们",p:"wǒmen",d:"wir"},
+ {c:"Ich & Du",h:"你们",p:"nǐmen",d:"ihr"},
+ {c:"Ich & Du",h:"是",p:"shì",d:"sein (ist)"},
+ {c:"Ich & Du",h:"不是",p:"bú shì",d:"nicht sein"},
+ {c:"Ich & Du",h:"有",p:"yǒu",d:"haben / es gibt"},
+ {c:"Ich & Du",h:"没有",p:"méiyǒu",d:"nicht haben"},
+ {c:"Ich & Du",h:"我叫……",p:"wǒ jiào …",d:"Ich heiße …"},
+ {c:"Ich & Du",h:"名字",p:"míngzi",d:"Name"},
+ {c:"Essen",h:"吃",p:"chī",d:"essen"},
+ {c:"Essen",h:"喝",p:"hē",d:"trinken"},
+ {c:"Essen",h:"水",p:"shuǐ",d:"Wasser"},
+ {c:"Essen",h:"茶",p:"chá",d:"Tee"},
+ {c:"Essen",h:"咖啡",p:"kāfēi",d:"Kaffee"},
+ {c:"Essen",h:"米饭",p:"mǐfàn",d:"Reis"},
+ {c:"Essen",h:"面条",p:"miàntiáo",d:"Nudeln"},
+ {c:"Essen",h:"菜",p:"cài",d:"Gericht / Gemüse"},
+ {c:"Essen",h:"肉",p:"ròu",d:"Fleisch"},
+ {c:"Essen",h:"鱼",p:"yú",d:"Fisch"},
+ {c:"Essen",h:"好吃",p:"hǎochī",d:"lecker"},
+ {c:"Essen",h:"我饿了",p:"wǒ è le",d:"Ich habe Hunger"},
+ {c:"Essen",h:"我渴了",p:"wǒ kě le",d:"Ich habe Durst"},
+ {c:"Essen",h:"买单",p:"mǎidān",d:"Die Rechnung, bitte"},
+ {c:"Essen",h:"干杯",p:"gānbēi",d:"Prost!"},
+ {c:"Essen",h:"我要这个",p:"wǒ yào zhège",d:"Ich möchte das hier"},
+ {c:"Unterwegs",h:"哪里",p:"nǎlǐ",d:"wo"},
+ {c:"Unterwegs",h:"这里",p:"zhèlǐ",d:"hier"},
+ {c:"Unterwegs",h:"那里",p:"nàlǐ",d:"dort"},
+ {c:"Unterwegs",h:"厕所在哪里？",p:"cèsuǒ zài nǎlǐ?",d:"Wo ist die Toilette?"},
+ {c:"Unterwegs",h:"多少钱？",p:"duōshao qián?",d:"Wie viel kostet das?"},
+ {c:"Unterwegs",h:"太贵了",p:"tài guì le",d:"Zu teuer"},
+ {c:"Unterwegs",h:"便宜",p:"piányi",d:"günstig"},
+ {c:"Unterwegs",h:"左",p:"zuǒ",d:"links"},
+ {c:"Unterwegs",h:"右",p:"yòu",d:"rechts"},
+ {c:"Unterwegs",h:"直走",p:"zhí zǒu",d:"geradeaus gehen"},
+ {c:"Unterwegs",h:"车站",p:"chēzhàn",d:"Haltestelle / Bahnhof"},
+ {c:"Unterwegs",h:"机场",p:"jīchǎng",d:"Flughafen"},
+ {c:"Unterwegs",h:"出租车",p:"chūzūchē",d:"Taxi"},
+ {c:"Unterwegs",h:"地铁",p:"dìtiě",d:"U-Bahn"},
+ {c:"Zeit",h:"今天",p:"jīntiān",d:"heute"},
+ {c:"Zeit",h:"明天",p:"míngtiān",d:"morgen"},
+ {c:"Zeit",h:"昨天",p:"zuótiān",d:"gestern"},
+ {c:"Zeit",h:"现在",p:"xiànzài",d:"jetzt"},
+ {c:"Zeit",h:"几点？",p:"jǐ diǎn?",d:"Wie spät ist es?"},
+ {c:"Zeit",h:"三点",p:"sān diǎn",d:"drei Uhr"},
+ {c:"Zeit",h:"星期一",p:"xīngqīyī",d:"Montag"},
+ {c:"Zeit",h:"星期天",p:"xīngqītiān",d:"Sonntag"},
+ {c:"Zeit",h:"早上",p:"zǎoshang",d:"Morgen (Tageszeit)"},
+ {c:"Zeit",h:"晚上",p:"wǎnshang",d:"Abend"},
+ {c:"Familie",h:"妈妈",p:"māma",d:"Mama"},
+ {c:"Familie",h:"爸爸",p:"bàba",d:"Papa"},
+ {c:"Familie",h:"哥哥",p:"gēge",d:"älterer Bruder"},
+ {c:"Familie",h:"姐姐",p:"jiějie",d:"ältere Schwester"},
+ {c:"Familie",h:"弟弟",p:"dìdi",d:"jüngerer Bruder"},
+ {c:"Familie",h:"妹妹",p:"mèimei",d:"jüngere Schwester"},
+ {c:"Familie",h:"家",p:"jiā",d:"Familie / Zuhause"},
+ {c:"Familie",h:"朋友",p:"péngyou",d:"Freund/in"},
+ {c:"Familie",h:"孩子",p:"háizi",d:"Kind"},
+ {c:"Familie",h:"爷爷",p:"yéye",d:"Großvater (väterl.)"},
+ {c:"Sätze",h:"我不懂",p:"wǒ bù dǒng",d:"Ich verstehe nicht"},
+ {c:"Sätze",h:"请再说一遍",p:"qǐng zài shuō yí biàn",d:"Bitte noch einmal sagen"},
+ {c:"Sätze",h:"我是德国人",p:"wǒ shì Déguó rén",d:"Ich bin Deutsche/r"},
+ {c:"Sätze",h:"我在学中文",p:"wǒ zài xué Zhōngwén",d:"Ich lerne Chinesisch"},
+ {c:"Sätze",h:"你会说英语吗？",p:"nǐ huì shuō Yīngyǔ ma?",d:"Sprichst du Englisch?"},
+ {c:"Sätze",h:"没问题",p:"méi wèntí",d:"Kein Problem"},
+ {c:"Sätze",h:"可以",p:"kěyǐ",d:"das geht / dürfen"},
+ {c:"Sätze",h:"不可以",p:"bù kěyǐ",d:"das geht nicht"},
+ {c:"Sätze",h:"我喜欢",p:"wǒ xǐhuan",d:"Ich mag (es)"},
+ {c:"Sätze",h:"我爱你",p:"wǒ ài nǐ",d:"Ich liebe dich"},
+ {c:"Sätze",h:"慢一点",p:"màn yìdiǎn",d:"Etwas langsamer"},
+ {c:"Sätze",h:"帮我",p:"bāng wǒ",d:"Hilf mir"},
+ {c:"Sätze",h:"真的吗？",p:"zhēn de ma?",d:"Wirklich?"},
+ {c:"Sätze",h:"太好了",p:"tài hǎo le",d:"Super!"}
+];
+
+var CHARS = [
+ {h:"人",p:"rén",d:"Mensch"},{h:"大",p:"dà",d:"groß"},{h:"小",p:"xiǎo",d:"klein"},
+ {h:"山",p:"shān",d:"Berg"},{h:"水",p:"shuǐ",d:"Wasser"},{h:"火",p:"huǒ",d:"Feuer"},
+ {h:"口",p:"kǒu",d:"Mund / Öffnung"},{h:"日",p:"rì",d:"Sonne / Tag"},{h:"月",p:"yuè",d:"Mond / Monat"},
+ {h:"中",p:"zhōng",d:"Mitte"},{h:"国",p:"guó",d:"Land"},{h:"好",p:"hǎo",d:"gut"},
+ {h:"我",p:"wǒ",d:"ich"},{h:"你",p:"nǐ",d:"du"},{h:"他",p:"tā",d:"er"},
+ {h:"不",p:"bù",d:"nicht"},{h:"是",p:"shì",d:"sein (ist)"},{h:"有",p:"yǒu",d:"haben"},
+ {h:"上",p:"shàng",d:"oben / auf"},{h:"下",p:"xià",d:"unten / hinab"},
+ {h:"出",p:"chū",d:"hinausgehen"},{h:"入",p:"rù",d:"eintreten"},{h:"门",p:"mén",d:"Tür"},
+ {h:"心",p:"xīn",d:"Herz"},{h:"手",p:"shǒu",d:"Hand"},{h:"天",p:"tiān",d:"Himmel / Tag"},
+ {h:"女",p:"nǚ",d:"Frau / weiblich"},{h:"男",p:"nán",d:"Mann / männlich"},{h:"子",p:"zǐ",d:"Kind"},
+ {h:"马",p:"mǎ",d:"Pferd"},{h:"车",p:"chē",d:"Fahrzeug"},{h:"电",p:"diàn",d:"Strom / elektrisch"},
+ {h:"饭",p:"fàn",d:"Essen / Reis"},{h:"茶",p:"chá",d:"Tee"},{h:"钱",p:"qián",d:"Geld"},
+ {h:"爱",p:"ài",d:"lieben"}
+];
+
+/* ============================================================
+   AUDIO: Sprachausgabe (TTS) + Summen (Web Audio) als Fallback
+   iOS-Besonderheiten:
+   - Audio darf erst nach einer Nutzer-Berührung starten ("Unlock")
+   - getVoices() ist anfangs oft leer -> Stimme bei jedem Sprechen neu suchen
+   - cancel() direkt vor speak() schlägt fehl -> kurze Pause dazwischen
+============================================================ */
+var ttsAvailable = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+var zhVoice = null;
+var voiceChecked = false;
+var currentUtterance = null; // Referenz halten (iOS-GC-Bug)
+var audioUnlocked = false;
+var audioCtx = null;
+
+function findZhVoice(){
+  if(!ttsAvailable) return null;
+  var vs = speechSynthesis.getVoices() || [];
+  for(var i=0;i<vs.length;i++){
+    var l = (vs[i].lang||'').toLowerCase().replace('_','-');
+    if(l.indexOf('zh')===0) return vs[i];
+  }
+  return null;
+}
+function checkVoice(){
+  zhVoice = findZhVoice();
+  if(ttsAvailable){
+    var vs = speechSynthesis.getVoices() || [];
+    if(vs.length > 0){
+      voiceChecked = true;
+      showAudioWarn(!zhVoice);
+    }
+  }else{
+    showAudioWarn(true);
+  }
+}
+function showAudioWarn(show){
+  var w = document.getElementById('audioWarn');
+  if(w) w.style.display = show ? 'block' : 'none';
+}
+if(ttsAvailable){
+  try{ speechSynthesis.onvoiceschanged = checkVoice; }catch(e){}
+}
+
+/* Erste Berührung: Audio freischalten (Pflicht auf iOS) */
+function unlockAudio(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC){ audioCtx = new AC(); }
+  }catch(e){ audioCtx = null; }
+  if(audioCtx && audioCtx.state === 'suspended'){
+    try{ audioCtx.resume(); }catch(e){}
+  }
+  if(ttsAvailable){
+    try{
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  checkVoice();
+}
+document.addEventListener('touchstart', unlockAudio, {once:false, passive:true});
+document.addEventListener('click', unlockAudio, {once:false});
+
+function getCtx(){
+  if(!audioCtx){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }catch(e){ return null; }
+  }
+  if(audioCtx && audioCtx.state === 'suspended'){
+    try{ audioCtx.resume(); }catch(e){}
+  }
+  return audioCtx;
+}
+
+/* Gesprochene Ausgabe; ruft bei Bedarf onNoVoice auf */
+function speak(text, rate, toneIdxFallback){
+  checkVoice();
+  if(!ttsAvailable || (voiceChecked && !zhVoice)){
+    // Keine chinesische Stimme: bei Tonübungen wenigstens den Verlauf summen
+    if(typeof toneIdxFallback === 'number') humTone(toneIdxFallback);
+    return;
+  }
+  try{
+    speechSynthesis.cancel();
+    // iOS-Bug: nach cancel() kurz warten, sonst wird nichts abgespielt
+    setTimeout(function(){
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      var v = findZhVoice();
+      if(v) u.voice = v;
+      u.rate = rate || 0.75;
+      currentUtterance = u;
+      speechSynthesis.speak(u);
+    }, 80);
+  }catch(e){
+    if(typeof toneIdxFallback === 'number') humTone(toneIdxFallback);
+  }
+}
+
+/* Tonverlauf summen – funktioniert immer, auch ohne TTS-Stimme */
+function humTone(toneIdx, when){
+  var ctx = getCtx();
+  if(!ctx) return;
+  var t0 = ctx.currentTime + (when || 0.03);
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(0.25, t0 + 0.05);
+
+  var dur;
+  if(toneIdx === 0){          // hoch & eben
+    dur = 0.6;
+    osc.frequency.setValueAtTime(300, t0);
+  }else if(toneIdx === 1){    // steigend
+    dur = 0.6;
+    osc.frequency.setValueAtTime(200, t0);
+    osc.frequency.linearRampToValueAtTime(330, t0 + dur);
+  }else if(toneIdx === 2){    // fallend-steigend
+    dur = 0.75;
+    osc.frequency.setValueAtTime(250, t0);
+    osc.frequency.linearRampToValueAtTime(165, t0 + dur*0.45);
+    osc.frequency.linearRampToValueAtTime(310, t0 + dur);
+  }else{                      // scharf fallend
+    dur = 0.45;
+    osc.frequency.setValueAtTime(360, t0);
+    osc.frequency.linearRampToValueAtTime(170, t0 + dur);
+  }
+  gain.gain.setValueAtTime(0.25, t0 + dur - 0.06);
+  gain.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+  return dur;
+}
+
+/* ============================================================
+   FORTSCHRITT (persistenter Speicher, mit Fallback im RAM)
+============================================================ */
+var P = { streak:1, lastDay:null, toneRight:0, toneTotal:0,
+          charRight:0, charTotal:0, known:[] };
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function yesterdayStr(){
+  var d = new Date(); d.setDate(d.getDate()-1);
+  return d.toISOString().slice(0,10);
+}
+function loadProgress(){
+  var done = function(){
+    var t = todayStr();
+    if(P.lastDay !== t){
+      P.streak = (P.lastDay === yesterdayStr()) ? (P.streak||0)+1 : 1;
+      P.lastDay = t;
+      saveProgress();
+    }
+    renderProgress();
+    renderCard();
+  };
+  try{
+    if(window.storage && window.storage.get){
+      window.storage.get('mashang-progress').then(function(r){
+        if(r && r.value){
+          try{
+            var saved = JSON.parse(r.value);
+            for(var k in saved){ P[k] = saved[k]; }
+          }catch(e){}
+        }
+        done();
+      }).catch(done);
+      return;
+    }
+  }catch(e){}
+  done();
+}
+function saveProgress(){
+  try{
+    if(window.storage && window.storage.set){
+      window.storage.set('mashang-progress', JSON.stringify(P)).catch(function(){});
+    }
+  }catch(e){}
+}
+function resetProgress(){
+  if(!confirm('Wirklich den gesamten Fortschritt zurücksetzen?')) return;
+  P = { streak:1, lastDay:todayStr(), toneRight:0, toneTotal:0,
+        charRight:0, charTotal:0, known:[] };
+  saveProgress();
+  renderProgress(); renderCard(); updateToneScore(); updateCharScore();
+}
+function renderProgress(){
+  document.getElementById('streakNum').textContent = P.streak;
+  document.getElementById('stStreak').textContent = P.streak;
+  var tq2 = P.toneTotal ? Math.round(100*P.toneRight/P.toneTotal) : 0;
+  var cq2 = P.charTotal ? Math.round(100*P.charRight/P.charTotal) : 0;
+  document.getElementById('stTone').textContent = tq2 + ' %';
+  document.getElementById('stChars').textContent = cq2 + ' %';
+  document.getElementById('stWords').textContent = P.known.length;
+  var pct = Math.round(100*P.known.length/VOCAB.length);
+  document.getElementById('wordBar').style.width = pct + '%';
+  document.getElementById('stWordsDetail').textContent =
+    P.known.length + ' von ' + VOCAB.length + ' Vokabeln';
+}
+
+/* ============================================================
+   TABS
+============================================================ */
+function showTab(id){
+  var tabs = ['tone','vocab','chars','progress'];
+  for(var i=0;i<tabs.length;i++){
+    document.getElementById('tab-'+tabs[i]).classList.toggle('hidden', tabs[i]!==id);
+  }
+  var btns = document.querySelectorAll('nav button');
+  for(var j=0;j<btns.length;j++){
+    btns[j].classList.toggle('active', btns[j].getAttribute('data-tab')===id);
+  }
+  if(id==='progress') renderProgress();
+}
+
+/* ============================================================
+   TONTRAINER
+============================================================ */
+var tq = null;
+var tqAnswered = false;
+var sessionRight = 0, sessionTotal = 0;
+
+function buildToneButtons(){
+  var box = document.getElementById('toneBtns');
+  box.innerHTML = '';
+  TONE_INFO.forEach(function(ti,i){
+    var b = document.createElement('button');
+    b.className = 'tone-btn';
+    b.setAttribute('aria-label', ti.name + ' – ' + ti.desc);
+    b.innerHTML = '<svg viewBox="0 0 100 34"><path d="'+ti.mini+'"/></svg><small>'+ti.name+'<br>'+ti.desc+'</small>';
+    b.addEventListener('click', function(){ answerTone(i); });
+    box.appendChild(b);
+  });
+}
+function newToneQuestion(){
+  tq = {
+    syl: TONE_SYLLABLES[Math.floor(Math.random()*TONE_SYLLABLES.length)],
+    tone: Math.floor(Math.random()*4)
+  };
+  tqAnswered = false;
+  document.getElementById('toneHanzi').textContent = '?';
+  document.getElementById('tonePinyin').innerHTML = '&nbsp;';
+  document.getElementById('toneMeaning').innerHTML = '&nbsp;';
+  document.getElementById('contourPath').setAttribute('d','');
+  var fb = document.getElementById('toneFeedback');
+  fb.innerHTML = '&nbsp;'; fb.className = 'feedback';
+  document.getElementById('toneNext').classList.add('hidden');
+  var btns = document.querySelectorAll('.tone-btn');
+  for(var i=0;i<btns.length;i++){
+    btns[i].disabled = false;
+    btns[i].classList.remove('correct','wrong');
+  }
+  playToneQuiz();
+}
+function playToneQuiz(rate){
+  if(!tq) return;
+  speak(tq.syl.t[tq.tone].h, rate, tq.tone);
+}
+function answerTone(i){
+  if(!tq || tqAnswered) return;
+  tqAnswered = true;
+  var item = tq.syl.t[tq.tone];
+  var correct = (i === tq.tone);
+  sessionTotal++; P.toneTotal++;
+  if(correct){ sessionRight++; P.toneRight++; }
+  saveProgress();
+
+  var btns = document.querySelectorAll('.tone-btn');
+  for(var k=0;k<btns.length;k++){
+    btns[k].disabled = true;
+    if(k === tq.tone) btns[k].classList.add('correct');
+    else if(k === i) btns[k].classList.add('wrong');
+  }
+  document.getElementById('toneHanzi').textContent = item.h;
+  document.getElementById('tonePinyin').textContent = item.p;
+  document.getElementById('toneMeaning').textContent = '„' + item.d + '"';
+  var cp = document.getElementById('contourPath');
+  cp.setAttribute('d', TONE_INFO[tq.tone].path);
+  cp.classList.remove('animate');
+  void cp.getBoundingClientRect();
+  cp.classList.add('animate');
+
+  var fb = document.getElementById('toneFeedback');
+  if(correct){
+    fb.textContent = '对了! (duì le) – Richtig, das war der ' + TONE_INFO[tq.tone].name + '.';
+    fb.className = 'feedback ok';
+  }else{
+    fb.textContent = 'Fast! Es war der ' + TONE_INFO[tq.tone].name + ' (' + TONE_INFO[tq.tone].desc + '). Hör noch einmal hin.';
+    fb.className = 'feedback no';
+  }
+  document.getElementById('toneNext').classList.remove('hidden');
+  updateToneScore();
+  renderProgress();
+}
+function updateToneScore(){
+  document.getElementById('toneScore').textContent =
+    sessionTotal ? ('Heute: ' + sessionRight + ' von ' + sessionTotal + ' richtig') : '';
+}
+function buildLegend(){
+  var ma = TONE_SYLLABLES[0];
+  var box = document.getElementById('toneLegend');
+  box.innerHTML = '';
+  ma.t.forEach(function(item,i){
+    var div = document.createElement('button');
+    div.className = 'lg';
+    div.innerHTML = '<span class="hanzi" style="font-size:22px;color:var(--ink)">'+item.h+'</span><br>'+
+      '<b style="font-size:13px;color:var(--cobalt-deep)">'+item.p+'</b><br>'+
+      '<span style="font-size:11px;color:var(--ink-soft)">'+item.d+'</span>';
+    div.addEventListener('click', function(){ speak(item.h, 0.65, i); });
+    box.appendChild(div);
+  });
+}
+function playAllFour(){
+  var ma = TONE_SYLLABLES[0];
+  checkVoice();
+  if(ttsAvailable && zhVoice){
+    try{
+      speechSynthesis.cancel();
+      setTimeout(function(){
+        ma.t.forEach(function(item){
+          var u = new SpeechSynthesisUtterance(item.h);
+          u.lang='zh-CN';
+          var v = findZhVoice();
+          if(v) u.voice = v;
+          u.rate = 0.6;
+          speechSynthesis.speak(u);
+        });
+      }, 80);
+      return;
+    }catch(e){}
+  }
+  // Fallback: die vier Verläufe nacheinander summen
+  var delay = 0.05;
+  for(var i=0;i<4;i++){
+    var d = humTone(i, delay) || 0.7;
+    delay += d + 0.25;
+  }
+}
+
+/* ============================================================
+   VOKABELKARTEN
+============================================================ */
+var CATS = [];
+VOCAB.forEach(function(v){ if(CATS.indexOf(v.c)<0) CATS.push(v.c); });
+var curCat = CATS[0];
+var deck = [], cardIdx = 0, revealed = false;
+
+function buildCats(){
+  var bar = document.getElementById('catBar');
+  bar.innerHTML = '';
+  CATS.forEach(function(c){
+    var b = document.createElement('button');
+    b.className = 'cat' + (c===curCat?' active':'');
+    b.textContent = c;
+    b.addEventListener('click', function(){
+      curCat = c; cardIdx = 0; buildCats(); buildDeck();
+    });
+    bar.appendChild(b);
+  });
+}
+function buildDeck(){
+  deck = VOCAB.filter(function(v){ return v.c===curCat; });
+  if(cardIdx > deck.length-1) cardIdx = deck.length-1;
+  renderCard();
+}
+function renderCard(){
+  if(!deck.length) return;
+  var v = deck[cardIdx];
+  revealed = false;
+  document.getElementById('fHanzi').textContent = v.h;
+  document.getElementById('fPinyin').innerHTML = '&nbsp;';
+  document.getElementById('fDe').innerHTML = '&nbsp;';
+  document.getElementById('fHint').textContent = 'Tippen zum Aufdecken';
+  document.getElementById('fKnown').innerHTML =
+    P.known.indexOf(v.h)>=0 ? '<span class="known-tag">✓ kann ich schon</span>' : '';
+  document.getElementById('cardCounter').textContent =
+    'Karte ' + (cardIdx+1) + ' von ' + deck.length + ' · ' + curCat;
+}
+function revealCard(){
+  var v = deck[cardIdx];
+  if(!revealed){
+    revealed = true;
+    document.getElementById('fPinyin').textContent = v.p;
+    document.getElementById('fDe').textContent = v.d;
+    document.getElementById('fHint').textContent = 'Tippen zum Verdecken';
+    speak(v.h);
+  }else{
+    renderCard();
+  }
+}
+function nextCard(){ cardIdx = (cardIdx+1) % deck.length; renderCard(); }
+function prevCard(){ cardIdx = (cardIdx-1+deck.length) % deck.length; renderCard(); }
+function markKnown(){
+  var v = deck[cardIdx];
+  if(P.known.indexOf(v.h)<0){ P.known.push(v.h); saveProgress(); }
+  renderProgress();
+  nextCard();
+}
+
+/* ============================================================
+   ZEICHENQUIZ
+============================================================ */
+var cq = null, cqAnswered = false;
+var cqSessRight = 0, cqSessTotal = 0;
+
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function newCharQuestion(){
+  cqAnswered = false;
+  var target = CHARS[Math.floor(Math.random()*CHARS.length)];
+  var wrong = shuffle(CHARS.filter(function(c){ return c.h!==target.h; })).slice(0,3);
+  var opts = shuffle([target].concat(wrong));
+  cq = target;
+  document.getElementById('cqHanzi').textContent = target.h;
+  document.getElementById('cqPinyin').innerHTML = '&nbsp;';
+  var fb = document.getElementById('cqFeedback');
+  fb.innerHTML='&nbsp;'; fb.className='feedback';
+  document.getElementById('cqNext').classList.add('hidden');
+  var box = document.getElementById('cqOpts');
+  box.innerHTML = '';
+  opts.forEach(function(o){
+    var b = document.createElement('button');
+    b.className = 'cq-opt';
+    b.textContent = o.d;
+    b.addEventListener('click', function(){ answerChar(o, b, opts); });
+    box.appendChild(b);
+  });
+}
+function answerChar(o, btn, opts){
+  if(cqAnswered) return;
+  cqAnswered = true;
+  var correct = (o.h === cq.h);
+  cqSessTotal++; P.charTotal++;
+  if(correct){ cqSessRight++; P.charRight++; }
+  saveProgress();
+  var bs = document.querySelectorAll('.cq-opt');
+  for(var i=0;i<bs.length;i++){
+    bs[i].disabled = true;
+    if(opts[i].h === cq.h) bs[i].classList.add('correct');
+    else if(bs[i] === btn) bs[i].classList.add('wrong');
+  }
+  document.getElementById('cqPinyin').textContent = cq.p;
+  var fb = document.getElementById('cqFeedback');
+  fb.textContent = correct ? '对了! Richtig: ' + cq.h + ' = ' + cq.d
+                           : cq.h + ' bedeutet „' + cq.d + '" (' + cq.p + ')';
+  fb.className = 'feedback ' + (correct?'ok':'no');
+  document.getElementById('cqNext').classList.remove('hidden');
+  speak(cq.h);
+  updateCharScore();
+  renderProgress();
+}
+function updateCharScore(){
+  document.getElementById('cqScore').textContent =
+    cqSessTotal ? ('Heute: ' + cqSessRight + ' von ' + cqSessTotal + ' richtig') : '';
+}
+
+/* ============================================================
+   START – jede Initialisierung einzeln absichern, damit ein
+   Fehler nicht die ganze App lahmlegt
+============================================================ */
+function on(id, fn){
+  var el = document.getElementById(id);
+  if(el) el.addEventListener('click', fn);
+}
+function init(){
+  try{ buildToneButtons(); }catch(e){}
+  try{ buildLegend(); }catch(e){}
+  try{ buildCats(); buildDeck(); }catch(e){}
+  try{ newToneQuestion(); }catch(e){}
+  try{ newCharQuestion(); }catch(e){}
+  try{ loadProgress(); }catch(e){}
+  try{ checkVoice(); }catch(e){}
+
+  // Navigation
+  var navBtns = document.querySelectorAll('nav button');
+  for(var i=0;i<navBtns.length;i++){
+    (function(b){
+      b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+    })(navBtns[i]);
+  }
+  // Tontrainer
+  on('btnPlay',   function(){ playToneQuiz(); });
+  on('btnSlow',   function(){ playToneQuiz(0.5); });
+  on('btnHum',    function(){ if(tq) humTone(tq.tone); });
+  on('toneNext',  newToneQuestion);
+  on('btnAllFour',playAllFour);
+  // Vokabeln
+  on('flashCard', revealCard);
+  on('btnPrev',   prevCard);
+  on('btnNext',   nextCard);
+  on('btnKnown',  markKnown);
+  on('btnCardAudio', function(){ speak(deck[cardIdx].h); });
+  // Zeichen
+  on('cqNext',    newCharQuestion);
+  on('btnCharAudio', function(){ if(cq) speak(cq.h); });
+  // Fortschritt
+  on('btnReset',  resetProgress);
+}
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+}else{
+  init();
+}
+</script>
+</body>
+</html>
