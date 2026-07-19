@@ -637,6 +637,27 @@ function yesterdayStr(){
   var d = new Date(); d.setDate(d.getDate()-1);
   return d.toISOString().slice(0,10);
 }
+/* Drei Speicherebenen:
+   1. localStorage des Browsers – dauerhaft auf iPhone (Safari) und Android (Chrome & Co.)
+   2. Claude-Speicher (window.storage) – falls die App innerhalb von Claude läuft
+   3. Nur im Arbeitsspeicher – falls beides nicht verfügbar ist (z. B. strenger Privatmodus) */
+var STORE_KEY = 'mashang-progress';
+
+function localGet(){
+  try{
+    var s = localStorage.getItem(STORE_KEY);
+    return s ? JSON.parse(s) : null;
+  }catch(e){ return null; }
+}
+function localSet(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(P)); return true; }
+  catch(e){ return false; }
+}
+function applySaved(saved){
+  if(saved){
+    for(var k in saved){ P[k] = saved[k]; }
+  }
+}
 function loadProgress(){
   var done = function(){
     var t = todayStr();
@@ -648,14 +669,14 @@ function loadProgress(){
     renderProgress();
     renderCard();
   };
+  // Zuerst Browser-Speicher lesen (der dauerhafte Normalfall auf dem Handy)
+  applySaved(localGet());
+  // Falls die App in Claude läuft, hat der dortige Speicher Vorrang
   try{
     if(window.storage && window.storage.get){
-      window.storage.get('mashang-progress').then(function(r){
+      window.storage.get(STORE_KEY).then(function(r){
         if(r && r.value){
-          try{
-            var saved = JSON.parse(r.value);
-            for(var k in saved){ P[k] = saved[k]; }
-          }catch(e){}
+          try{ applySaved(JSON.parse(r.value)); }catch(e){}
         }
         done();
       }).catch(done);
@@ -665,9 +686,11 @@ function loadProgress(){
   done();
 }
 function saveProgress(){
+  // Immer in beide Speicher schreiben – was nicht existiert, wird still übersprungen
+  localSet();
   try{
     if(window.storage && window.storage.set){
-      window.storage.set('mashang-progress', JSON.stringify(P)).catch(function(){});
+      window.storage.set(STORE_KEY, JSON.stringify(P)).catch(function(){});
     }
   }catch(e){}
 }
@@ -675,6 +698,7 @@ function resetProgress(){
   if(!confirm('Wirklich den gesamten Fortschritt zurücksetzen?')) return;
   P = { streak:1, lastDay:todayStr(), toneRight:0, toneTotal:0,
         charRight:0, charTotal:0, known:[] };
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
   saveProgress();
   renderProgress(); renderCard(); updateToneScore(); updateCharScore();
 }
